@@ -1,0 +1,77 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Caelestia.Config
+import qs.components
+import qs.services
+
+// Plain-text notepad for goals.md. Autosaves 800ms after you stop typing.
+Item {
+    id: root
+
+    readonly property string filePath: "@TODO_FILE@"
+    property bool dirty: false
+
+    implicitWidth: 840
+    implicitHeight: 480
+
+    FileView {
+        id: file
+
+        path: root.filePath
+        watchChanges: true
+        printErrors: false
+        onFileChanged: if (!root.dirty) reload()
+        onLoaded: if (!root.dirty) editor.text = text()
+        onSaved: root.dirty = false
+    }
+
+    Timer {
+        id: saveTimer
+
+        interval: 800
+        onTriggered: file.setText(editor.text)
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: Tokens.spacing.small
+
+        StyledText {
+            Layout.leftMargin: Tokens.padding.large
+            text: root.filePath.replace(Quickshell.env("HOME"), "~") + (root.dirty ? "  •  unsaved" : "")
+            font: Tokens.font.body.small
+            color: Colours.palette.m3onSurfaceVariant
+        }
+
+        StyledRect {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            radius: Tokens.rounding.large
+            color: Colours.tPalette.m3surfaceContainer
+
+            ScrollView {
+                anchors.fill: parent
+                anchors.margins: Tokens.padding.normal
+
+                TextArea {
+                    id: editor
+
+                    wrapMode: TextArea.Wrap
+                    selectByMouse: true
+                    color: Colours.palette.m3onSurface
+                    selectionColor: Colours.palette.m3primary
+                    selectedTextColor: Colours.palette.m3onPrimary
+                    font: Tokens.font.mono.medium
+                    background: null
+                    onTextChanged: if (activeFocus) {
+                        root.dirty = true;
+                        saveTimer.restart();
+                    }
+                }
+            }
+        }
+    }
+}
